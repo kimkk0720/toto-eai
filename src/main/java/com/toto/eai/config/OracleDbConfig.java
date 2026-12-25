@@ -18,11 +18,6 @@ public class OracleDbConfig {
     private final JsonNode root = new ObjectMapper().readTree(new File("secrets/connections.json"));
 
     @Bean
-    ApplicantKey applicantKey() {
-        return new ApplicantKey(root.path("APPLICANT_KEY").asString());
-    }
-
-    @Bean
     @Primary
     DataSource orderDataSource() {
         return dataSource(root.path("ORDER_TB_CONN"));

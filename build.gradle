@@ -26,7 +26,7 @@ tasks.register('bootstrap', JavaExec) {
     mainClass = 'com.toto.eai.tools.BootstrapClient'
 }
 
-// 로컬 확인용 FTP 서버 (localhost:2121, 저장 위치 data/ftp)
+// 로컬 확인용 FTP 서버 (localhost:2121, 저장 위치 data/local/ftp)
 tasks.register('ftpServer', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'com.toto.eai.export.LocalFtpServer'

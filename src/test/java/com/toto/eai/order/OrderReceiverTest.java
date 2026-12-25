@@ -102,4 +102,20 @@ class OrderReceiverTest {
         assertEquals(before, orderCount());
         assertTrue(saves("U1/I1").isEmpty());
     }
+
+    @Test
+    void invalidOrdersAreStoredWithReason() {
+        String items = xml("I1") + "<ITEM><USER_ID>U9</USER_ID><ITEM_ID>I9</ITEM_ID>"
+                + "<ITEM_NAME>책</ITEM_NAME><PRICE>2</PRICE></ITEM>";
+        var r = receiver.receive(trace, items, false);
+        assertEquals(1, r.orderIds().size());
+        String id = r.rejected().get(0).orderId();
+        var row = orderDb.queryForMap("SELECT * FROM ORDER_TB WHERE ORDER_ID = ?", id);
+        assertEquals("FAIL: NO HEADER", row.get("STATUS"));
+        assertEquals("I9", row.get("ITEM_ID"));
+        assertNull(row.get("ADDRESS"));
+        List<HistoryEntry> h = history.findByOrderId(id);
+        assertEquals(Stage.VALIDATE, h.get(h.size() - 1).stage());
+        assertEquals(HistoryResult.FAIL, h.get(h.size() - 1).result());
+    }
 }

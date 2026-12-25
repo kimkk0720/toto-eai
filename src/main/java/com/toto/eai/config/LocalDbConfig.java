@@ -9,15 +9,10 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
-/** 실제 DB에 테스트 데이터를 남기지 않기 위한 로컬 ORDER_TB와 SHIPMENT_TB. data/ 폴더를 지우면 이력과 함께 초기화된다 */
+/** 실제 DB에 테스트 데이터를 남기지 않기 위한 로컬 ORDER_TB와 SHIPMENT_TB. data/local 폴더를 지우면 이력과 함께 초기화된다 */
 @Configuration
 @Profile("!oracle")
 public class LocalDbConfig {
-    @Bean
-    ApplicantKey applicantKey() {
-        return new ApplicantKey("LOCAL-TEST");
-    }
-
     @Bean
     @Primary
     DataSource orderDataSource(@Value("${app.local-order.url}") String url) {

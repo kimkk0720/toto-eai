@@ -57,7 +57,7 @@ class ExportServiceTest {
 
     private void order(String id) {
         orderDb.update("INSERT INTO ORDER_TB (ORDER_ID, APPLICANT_KEY, USER_ID, ITEM_ID, NAME, ADDRESS, "
-                + "ITEM_NAME, PRICE, STATUS) VALUES (?, 'LOCAL-TEST', 'U1', 'I1', '홍', '서울, 중구', '컵', '1', 'N')", id);
+                + "ITEM_NAME, PRICE, STATUS) VALUES (?, 'KKK00036', 'U1', 'I1', '홍', '서울, 중구', '컵', '1', 'SUCCESS')", id);
     }
 
     private ExportService.Outcome export(boolean all) {
@@ -138,5 +138,14 @@ class ExportServiceTest {
         String csv = new String(OrderCsv.write(List.of(
                 new OrderRow("A000", "U1", "a\"b", null, "I1", "x\ny", "1"))), java.nio.charset.StandardCharsets.UTF_8);
         assertTrue(csv.endsWith("A000,U1,\"a\"\"b\",,I1,\"x\ny\",1\r\n"));
+    }
+
+    @Test
+    void excludesIncompleteOrdersButKeepsShipmentFailures() {
+        order("X050");
+        orderDb.update("UPDATE ORDER_TB SET STATUS = 'FAIL: NO HEADER'");
+        assertEquals(0, export(false).count());
+        orderDb.update("UPDATE ORDER_TB SET STATUS = 'FAIL: SHIPMENT ID CONFLICT'");
+        assertEquals(1, export(false).count());
     }
 }

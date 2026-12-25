@@ -50,7 +50,7 @@ public class ExportService {
                 throw new IllegalStateException("지원자 한글 이름(APPLICANT_NAME)이 설정되지 않았습니다");
             }
             Set<String> sent = all ? Set.of() : history.findSucceededOrderIds(Stage.UPLOAD);
-            rows = orders.findAll().stream().filter(r -> !sent.contains(r.orderId())).toList();
+            rows = orders.findExportable().stream().filter(r -> !sent.contains(r.orderId())).toList();
             if (rows.isEmpty()) {
                 request(traceId, HistoryResult.SUCCESS, "새로 보낼 주문이 없어 파일을 만들지 않음");
                 return new Outcome(null, 0);

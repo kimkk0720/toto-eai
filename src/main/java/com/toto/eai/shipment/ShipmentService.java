@@ -6,6 +6,7 @@ import com.toto.eai.history.HistoryRepository;
 import com.toto.eai.history.HistoryResult;
 import com.toto.eai.history.Stage;
 import com.toto.eai.order.OrderRepository;
+import com.toto.eai.order.OrderStatus;
 import com.toto.eai.order.PendingOrder;
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +19,7 @@ import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 /**
- * IF-03: 대기(N) 주문을 한 건씩 SHIPMENT_TB에 넣고 STATUS를 Y로 바꾼다.
+ * IF-03: SUCCESS인 주문만 한 건씩 SHIPMENT_TB에 넣고 STATUS를 SHIPPED로 바꾼다.
  * 두 DB를 한 트랜잭션으로 묶을 수 없으므로, INSERT 뒤 상태 변경에 실패하면
  * 다음 주기에 이미 들어간 건을 확인하고 상태만 바꾼다(중복 전송 방지).
  */
@@ -78,7 +79,7 @@ public class ShipmentService {
     private boolean send(String traceId, PendingOrder order) {
         String invalid = validate(order);
         if (invalid != null) {
-            return giveUp(traceId, order, invalid);
+            return giveUp(traceId, order, invalid, null);
         }
         String message;
         try {
@@ -90,15 +91,15 @@ public class ShipmentService {
                 throw e;
             }
             if (e instanceof DataIntegrityViolationException && !(e instanceof DuplicateKeyException)) {
-                return giveUp(traceId, order, "운송 DB가 데이터를 거부: " + DbErrors.describe(e));
+                return giveUp(traceId, order, "REJECTED BY DB", DbErrors.describe(e));
             }
             return retryLater(traceId, order, e);
         }
         if (message == null) {
-            return giveUp(traceId, order, "같은 SHIPMENT_ID가 다른 내용으로 이미 있습니다");
+            return giveUp(traceId, order, "ID CONFLICT", "같은 SHIPMENT_ID가 다른 내용으로 이미 있습니다");
         }
         record(traceId, order, Stage.SHIP, HistoryResult.SUCCESS, message);
-        return changeStatus(traceId, order, "Y");
+        return changeStatus(traceId, order, OrderStatus.SHIPPED);
     }
 
     /** 이력 메시지를 돌려준다. 다른 내용의 배송이 이미 있으면 null */
@@ -115,39 +116,42 @@ public class ShipmentService {
 
     private static String validate(PendingOrder o) {
         if (!o.orderId().matches("[A-Z][0-9]{3}")) {
-            return "ORDER_ID 형식 오류 (대문자 1자 + 숫자 3자리)";
+            return "INVALID ORDER_ID";
         }
         if (o.itemId() == null || o.itemId().isBlank()) {
-            return "ITEM_ID가 없습니다";
+            return "NO ITEM_ID";
         }
-        return o.address() == null || o.address().isBlank() ? "ADDRESS가 없습니다" : null;
+        return o.address() == null || o.address().isBlank() ? "NO ADDRESS" : null;
     }
 
     private boolean retryLater(String traceId, PendingOrder order, RuntimeException e) {
         log.warn("[{}] {} 전송 실패", traceId, order.orderId(), e);
         int failures = history.countFailures(order.orderId(), Stage.SHIP) + 1;
         if (failures > maxRetries) {
-            return giveUp(traceId, order, "재시도 " + maxRetries + "회 초과: " + DbErrors.describe(e));
+            return giveUp(traceId, order, "RETRY EXCEEDED",
+                    "재시도 " + maxRetries + "회 초과: " + DbErrors.describe(e));
         }
         record(traceId, order, Stage.SHIP, HistoryResult.FAIL,
                 DbErrors.describe(e) + " (실패 " + failures + "회, 다음 주기에 재시도)");
         return false;
     }
 
-    private boolean giveUp(String traceId, PendingOrder order, String reason) {
-        record(traceId, order, Stage.SHIP, HistoryResult.FAIL, reason);
-        changeStatus(traceId, order, "E");
+    /** STATUS에는 영문 사유(reason)만, 이력에는 상세 내용(detail)까지 남긴다 */
+    private boolean giveUp(String traceId, PendingOrder order, String reason, String detail) {
+        record(traceId, order, Stage.SHIP, HistoryResult.FAIL,
+                detail == null ? reason : reason + " - " + detail);
+        changeStatus(traceId, order, OrderStatus.fail("SHIPMENT " + reason));
         return false;
     }
 
     private boolean changeStatus(String traceId, PendingOrder order, String status) {
         try {
             if (orders.changeStatus(order.orderId(), status)) {
-                record(traceId, order, Stage.STATUS_UPDATE, HistoryResult.SUCCESS, "STATUS N → " + status);
+                record(traceId, order, Stage.STATUS_UPDATE, HistoryResult.SUCCESS, "STATUS SUCCESS → " + status);
                 return true;
             }
             record(traceId, order, Stage.STATUS_UPDATE, HistoryResult.FAIL,
-                    "STATUS가 이미 N이 아니어서 " + status + "로 바꾸지 않음");
+                    "STATUS가 이미 SUCCESS가 아니어서 바꾸지 않음: " + status);
             return false;
         } catch (RuntimeException e) {
             log.warn("[{}] {} 상태 변경 실패", traceId, order.orderId(), e);

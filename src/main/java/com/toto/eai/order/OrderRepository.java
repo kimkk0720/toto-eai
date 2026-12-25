@@ -31,7 +31,7 @@ public class OrderRepository {
                 jdbc.update("INSERT INTO ORDER_TB (ORDER_ID, APPLICANT_KEY, USER_ID, ITEM_ID, "
                         + "NAME, ADDRESS, ITEM_NAME, PRICE, STATUS) VALUES (?,?,?,?,?,?,?,?,?)",
                         ids.get(i), key, l.userId(), l.itemId(), l.name(),
-                        l.address(), l.itemName(), l.price(), "N");
+                        l.address(), l.itemName(), l.price(), l.status());
             } catch (DuplicateKeyException e) {
                 throw e; // 채번 충돌은 OrderService가 재시도한다
             } catch (DataAccessException e) {
@@ -43,22 +43,25 @@ public class OrderRepository {
     /** 아직 운송회사로 보내지 않은 주문 */
     public List<PendingOrder> findPending() {
         return jdbc.query("SELECT ORDER_ID, USER_ID, ITEM_ID, ADDRESS FROM ORDER_TB "
-                + "WHERE APPLICANT_KEY = ? AND STATUS = 'N' ORDER BY ORDER_ID",
+                + "WHERE APPLICANT_KEY = ? AND STATUS = ? ORDER BY ORDER_ID",
                 (rs, n) -> new PendingOrder(rs.getString(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4)), key);
+                        rs.getString(4)), key, OrderStatus.SUCCESS);
     }
 
-    public List<OrderRow> findAll() {
+    /** 회계팀에 보낼 주문. 정보가 부족한 오류 주문은 빼고, 운송 전송만 실패한 주문은 포함한다 */
+    public List<OrderRow> findExportable() {
         return jdbc.query("SELECT ORDER_ID, USER_ID, NAME, ADDRESS, ITEM_ID, ITEM_NAME, PRICE "
-                + "FROM ORDER_TB WHERE APPLICANT_KEY = ? ORDER BY ORDER_ID",
+                + "FROM ORDER_TB WHERE APPLICANT_KEY = ? "
+                + "AND (STATUS NOT LIKE ? OR STATUS LIKE ?) ORDER BY ORDER_ID",
                 (rs, n) -> new OrderRow(rs.getString(1), rs.getString(2), rs.getString(3),
-                        rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7)), key);
+                        rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7)),
+                key, OrderStatus.FAIL_PREFIX + "%", OrderStatus.SHIPMENT_FAIL_PREFIX + "%");
     }
 
-    /** 대기(N) 상태일 때만 바꾼다. 바뀐 행이 없으면 false */
+    /** 전송 대기(SUCCESS) 상태일 때만 바꾼다. 바뀐 행이 없으면 false */
     public boolean changeStatus(String orderId, String status) {
         return jdbc.update("UPDATE ORDER_TB SET STATUS = ? "
-                + "WHERE ORDER_ID = ? AND APPLICANT_KEY = ? AND STATUS = 'N'",
-                status, orderId, key) == 1;
+                + "WHERE ORDER_ID = ? AND APPLICANT_KEY = ? AND STATUS = ?",
+                status, orderId, key, OrderStatus.SUCCESS) == 1;
     }
 }

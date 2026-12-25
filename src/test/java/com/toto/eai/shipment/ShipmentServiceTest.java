@@ -42,7 +42,7 @@ class ShipmentServiceTest {
 
     private void order(String id, String address) {
         orderDb.update("INSERT INTO ORDER_TB (ORDER_ID, APPLICANT_KEY, USER_ID, ITEM_ID, NAME, ADDRESS, "
-                + "ITEM_NAME, PRICE, STATUS) VALUES (?, 'LOCAL-TEST', 'U1', 'I1', '홍', ?, '컵', '1', 'N')",
+                + "ITEM_NAME, PRICE, STATUS) VALUES (?, 'KKK00036', 'U1', 'I1', '홍', ?, '컵', '1', 'SUCCESS')",
                 id, address);
     }
 
@@ -64,9 +64,9 @@ class ShipmentServiceTest {
         order("S001", "서울");
         assertEquals(1, service.sendPending().sent());
         assertEquals(0, service.sendPending().pending());
-        assertEquals("Y", status("S001"));
+        assertEquals("SHIPPED", status("S001"));
         assertEquals(new Shipment("S001", "S001", "I1", "서울"), shipments.find("S001").orElseThrow());
-        assertEquals("STATUS N → Y", last("S001", Stage.STATUS_UPDATE).message());
+        assertEquals("STATUS SUCCESS → SHIPPED", last("S001", Stage.STATUS_UPDATE).message());
     }
 
     @Test
@@ -76,9 +76,9 @@ class ShipmentServiceTest {
         var r = service.sendPending();
         assertEquals(1, r.sent());
         assertEquals(1, r.errors());
-        assertEquals("E", status("S010"));
-        assertEquals("ADDRESS가 없습니다", last("S010", Stage.SHIP).message());
-        assertEquals("Y", status("S011"));
+        assertEquals("FAIL: SHIPMENT NO ADDRESS", status("S010"));
+        assertEquals("NO ADDRESS", last("S010", Stage.SHIP).message());
+        assertEquals("SHIPPED", status("S011"));
     }
 
     @Test
@@ -87,11 +87,11 @@ class ShipmentServiceTest {
         doThrow(new CannotAcquireLockException("lock")).doCallRealMethod()
                 .when(orders).changeStatus(any(), any());
         service.sendPending();
-        assertEquals("N", status("S020"));
+        assertEquals("SUCCESS", status("S020"));
         assertEquals(HistoryResult.FAIL, last("S020", Stage.STATUS_UPDATE).result());
 
         service.sendPending();
-        assertEquals("Y", status("S020"));
+        assertEquals("SHIPPED", status("S020"));
         assertEquals(1, shipmentCount());
         assertEquals("이미 전송된 건 확인", last("S020", Stage.SHIP).message());
     }
@@ -101,7 +101,7 @@ class ShipmentServiceTest {
         order("S030", "서울");
         shipments.insert(new Shipment("S030", "S030", "I1", "부산"));
         service.sendPending();
-        assertEquals("E", status("S030"));
+        assertEquals("FAIL: SHIPMENT ID CONFLICT", status("S030"));
         assertEquals("부산", shipments.find("S030").orElseThrow().address());
     }
 
@@ -111,11 +111,11 @@ class ShipmentServiceTest {
         doThrow(new CannotAcquireLockException("lock")).when(shipments).insert(any());
         for (int i = 0; i < 5; i++) {
             service.sendPending();
-            assertEquals("N", status("S040"));
+            assertEquals("SUCCESS", status("S040"));
         }
         service.sendPending();
-        assertEquals("E", status("S040"));
-        assertTrue(last("S040", Stage.SHIP).message().startsWith("재시도 5회 초과"));
+        assertEquals("FAIL: SHIPMENT RETRY EXCEEDED", status("S040"));
+        assertTrue(last("S040", Stage.SHIP).message().contains("재시도 5회 초과"));
     }
 
     @Test
@@ -126,12 +126,20 @@ class ShipmentServiceTest {
         for (int i = 0; i < 7; i++) {
             assertTrue(service.sendPending().aborted());
         }
-        assertEquals(List.of("N", "N"), List.of(status("S050"), status("S051")));
+        assertEquals(List.of("SUCCESS", "SUCCESS"), List.of(status("S050"), status("S051")));
         assertEquals(0, history.countFailures("S050", Stage.SHIP));
         verify(shipments, never()).find("S051");
         assertFalse(last("S050", Stage.SHIP).message().contains("host secret"));
 
         reset(shipments);
         assertEquals(2, service.sendPending().sent());
+    }
+
+    @Test
+    void ordersFailedAtReceiptAreNeverSent() {
+        order("S060", "서울");
+        orderDb.update("UPDATE ORDER_TB SET STATUS = 'FAIL: NO HEADER'");
+        assertEquals(0, service.sendPending().pending());
+        assertEquals(0, shipmentCount());
     }
 }

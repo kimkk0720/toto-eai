@@ -88,7 +88,7 @@ public class LocalFtpServer {
 
     public static void main(String[] args) throws Exception {
         int port = args.length > 0 ? Integer.parseInt(args[0]) : 2121;
-        Path root = Path.of(args.length > 1 ? args[1] : "data/ftp");
+        Path root = Path.of(args.length > 1 ? args[1] : "data/local/ftp");
         new LocalFtpServer(port, root);
         System.out.println("로컬 FTP 실행 중: localhost:" + port + ", 저장 위치 " + root.toAbsolutePath()
                 + " (종료: Ctrl+C)");
