@@ -44,15 +44,11 @@ JDK 17, Gradle 8.14 이상. 최초 1회 `gradle wrapper`를 실행합니다.
     ./gradlew ftpServer
 
 ## IF-03 운송회사 전송
-앱이 켜져 있으면 5분마다 `STATUS=SUCCESS`인 주문만 SHIPMENT_TB에 한 건씩 넣습니다. SHIPMENT_ID는 ORDER_ID와 같습니다.
+앱이 켜져 있으면 5분마다 `STATUS=SUCCESS`인 주문을 모두 조회하여 SHIPMENT_TB로 전송합니다. 한 건의 실패가 다른 주문에 영향을 주지 않도록 주문별로 따로 커밋합니다. SHIPMENT_ID는 ORDER_ID와 같습니다.
 
 - 전송하면 `SHIPPED`, 데이터 오류나 재시도 5회 초과면 `FAIL: SHIPMENT 사유`로 바꿉니다.
 - 이미 전송된 건은 다시 넣지 않고 STATUS만 `SHIPPED`로 바꿉니다.
 - DB 접속 장애는 재시도 횟수에 넣지 않고 다음 주기로 미룹니다.
-
-확인할 때는 주기를 줄여 실행합니다.
-
-    ./gradlew bootRun --args='--app.shipment.interval=PT10S'
 
 ## 처리 이력
 주문 DB와 별도인 H2 파일(`data/`)에 기록하므로 주문 DB 장애나 롤백과 무관하게 남습니다.
