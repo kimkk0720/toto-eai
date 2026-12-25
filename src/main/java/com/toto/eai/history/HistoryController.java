@@ -22,7 +22,9 @@ public class HistoryController {
         if (list.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
-        HistoryEntry last = list.get(list.size() - 1);
+        // 요청 전체 기록이 아닌 이 주문의 마지막 기록
+        HistoryEntry last = list.stream().filter(e -> orderId.equals(e.orderId()))
+                .reduce((a, b) -> b).orElseThrow();
         return ResponseEntity.ok(new OrderHistory(orderId, last.stage(), last.result(),
                 last.message(), list));
     }

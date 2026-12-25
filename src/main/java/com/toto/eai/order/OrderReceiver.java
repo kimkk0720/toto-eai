@@ -1,5 +1,6 @@
 package com.toto.eai.order;
 
+import com.toto.eai.common.DbErrors;
 import com.toto.eai.history.HistoryEntry;
 import com.toto.eai.history.HistoryRepository;
 import com.toto.eai.history.HistoryResult;
@@ -83,7 +84,7 @@ public class OrderReceiver {
         boolean unknown = e instanceof TransactionException
                 && !(e instanceof CannotCreateTransactionException);
         String cause = e instanceof CannotCreateTransactionException
-                ? "DB 접속 실패 (서버 로그 확인)" : rootMessage(e);
+                ? "DB 접속 실패 (서버 로그 확인)" : DbErrors.rootMessage(e);
         List<HistoryEntry> entries = new ArrayList<>();
         for (int i = 0; i < lines.size(); i++) {
             String message;
@@ -102,12 +103,5 @@ public class OrderReceiver {
 
     private void request(String traceId, Stage stage, HistoryResult result, String message) {
         history.record(List.of(HistoryEntry.of(traceId, null, null, stage, result, message)));
-    }
-
-    private static String rootMessage(Throwable e) {
-        while (e.getCause() != null) {
-            e = e.getCause();
-        }
-        return String.valueOf(e.getMessage()).lines().findFirst().orElse(e.getClass().getSimpleName());
     }
 }

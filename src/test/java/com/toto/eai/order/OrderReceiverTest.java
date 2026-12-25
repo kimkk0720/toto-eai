@@ -18,9 +18,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
 /** 실제 DB 대신 메모리 ORDER_TB로 IF-01 전체 흐름과 이력을 확인한다 */
-@SpringBootTest(properties = {
-        "app.history.url=jdbc:h2:mem:history-test;DB_CLOSE_DELAY=-1",
-        "app.local-order.url=jdbc:h2:mem:orders-test;MODE=Oracle;DB_CLOSE_DELAY=-1"})
+@SpringBootTest
 @ActiveProfiles("local")
 class OrderReceiverTest {
     @Autowired OrderReceiver receiver;

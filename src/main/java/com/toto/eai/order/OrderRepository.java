@@ -39,4 +39,19 @@ public class OrderRepository {
             }
         }
     }
+
+    /** 아직 운송회사로 보내지 않은 주문 */
+    public List<PendingOrder> findPending() {
+        return jdbc.query("SELECT ORDER_ID, USER_ID, ITEM_ID, ADDRESS FROM ORDER_TB "
+                + "WHERE APPLICANT_KEY = ? AND STATUS = 'N' ORDER BY ORDER_ID",
+                (rs, n) -> new PendingOrder(rs.getString(1), rs.getString(2), rs.getString(3),
+                        rs.getString(4)), key);
+    }
+
+    /** 대기(N) 상태일 때만 바꾼다. 바뀐 행이 없으면 false */
+    public boolean changeStatus(String orderId, String status) {
+        return jdbc.update("UPDATE ORDER_TB SET STATUS = ? "
+                + "WHERE ORDER_ID = ? AND APPLICANT_KEY = ? AND STATUS = 'N'",
+                status, orderId, key) == 1;
+    }
 }

@@ -1,0 +1,10 @@
+# 테스트는 메모리 DB만 쓰고 주기 실행은 끈다
+app:
+  history:
+    url: jdbc:h2:mem:history-test;DB_CLOSE_DELAY=-1
+  local-order:
+    url: jdbc:h2:mem:orders-test;MODE=Oracle;DB_CLOSE_DELAY=-1
+  local-shipment:
+    url: jdbc:h2:mem:shipments-test;MODE=Oracle;DB_CLOSE_DELAY=-1
+  shipment:
+    enabled: false

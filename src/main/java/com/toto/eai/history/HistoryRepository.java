@@ -62,6 +62,12 @@ public class HistoryRepository {
                 ORDER BY id""", MAPPER, orderId, orderId, orderId);
     }
 
+    public int countFailures(String orderId, Stage stage) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM process_history "
+                + "WHERE order_id = ? AND stage = ? AND result = ?",
+                Integer.class, orderId, stage.name(), HistoryResult.FAIL.name());
+    }
+
     public List<HistoryEntry> search(String traceId, String sourceKey, HistoryResult result, int limit) {
         StringBuilder sql = new StringBuilder("SELECT " + COLUMNS + " FROM process_history WHERE 1=1");
         List<Object> args = new ArrayList<>();

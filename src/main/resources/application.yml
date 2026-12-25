@@ -7,6 +7,13 @@ server:
   port: 8080
 app:
   history:
-    url: jdbc:h2:file:./data/history-local;AUTO_SERVER=TRUE
+    url: jdbc:h2:file:./data/history-local;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1;WRITE_DELAY=0
   local-order:
-    url: jdbc:h2:file:./data/orders-local;MODE=Oracle;AUTO_SERVER=TRUE
+    url: jdbc:h2:file:./data/orders-local;MODE=Oracle;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1;WRITE_DELAY=0
+  local-shipment:
+    url: jdbc:h2:file:./data/shipments-local;MODE=Oracle;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1;WRITE_DELAY=0
+  shipment:
+    enabled: true
+    interval: PT5M        # 이전 실행이 끝난 뒤부터 잰다
+    initial-delay: PT10S
+    max-retries: 5
