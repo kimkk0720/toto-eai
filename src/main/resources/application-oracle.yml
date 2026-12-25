@@ -1,0 +1,3 @@
+app:
+  history:
+    url: jdbc:h2:file:./data/history-oracle;AUTO_SERVER=TRUE

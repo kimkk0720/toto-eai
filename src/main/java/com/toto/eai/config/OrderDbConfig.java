@@ -6,13 +6,15 @@ import javax.sql.DataSource;
 import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
+import org.springframework.context.annotation.Profile;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+/** 과제에서 받은 실제 ORDER_TB. oracle 프로필에서만 연결한다 */
 @Configuration
+@Profile("oracle")
 public class OrderDbConfig {
-    public record ApplicantKey(String value) {}
-
     private final JsonNode root = new ObjectMapper().readTree(new File("secrets/connections.json"));
 
     @Bean
@@ -21,6 +23,7 @@ public class OrderDbConfig {
     }
 
     @Bean
+    @Primary
     DataSource orderDataSource() {
         JsonNode conn = root.path("ORDER_TB_CONN");
         String url = conn.path("URL").asString();

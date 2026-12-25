@@ -3,11 +3,11 @@ package com.toto.eai.order;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.springframework.stereotype.Component;
 import org.w3c.dom.Element;
@@ -16,36 +16,57 @@ import org.xml.sax.InputSource;
 
 @Component
 public class OrderXmlParser {
-    public record Result(List<OrderLine> lines, List<String> itemsWithoutHeader,
-                         List<String> headersWithoutItem) {}
+    /** sourceKey: ITEM은 USER_ID/ITEM_ID, HEADER는 USER_ID. 값이 없으면 ? */
+    public record Rejection(String sourceKey, String reason) {}
 
+    public record Result(List<OrderLine> lines, List<Rejection> rejected) {}
+
+    /** XML 자체를 읽을 수 없으면 예외, 개별 주문의 문제는 rejected에 사유를 담는다 */
     public Result parse(String xml) {
         // 루트 태그가 없는 XML이므로 선언을 떼고 감싼다
         String body = xml.replaceFirst("^\\uFEFF?\\s*<\\?xml[^>]*\\?>", "");
         Element root = read("<ROOT>" + body + "</ROOT>");
+        List<Element> headerList = children(root, "HEADER");
+        List<Element> items = children(root, "ITEM");
+        if (headerList.isEmpty() && items.isEmpty()) {
+            throw new IllegalArgumentException("HEADER와 ITEM이 없습니다");
+        }
 
+        List<Rejection> rejected = new ArrayList<>();
         Map<String, Element> headers = new LinkedHashMap<>();
-        for (Element h : children(root, "HEADER")) {
-            if (headers.put(text(h, "USER_ID"), h) != null) {
-                throw new IllegalArgumentException("HEADER의 USER_ID 중복: " + text(h, "USER_ID"));
+        for (Element h : headerList) {
+            String userId = raw(h, "USER_ID");
+            if (userId.isEmpty()) {
+                rejected.add(new Rejection("?", "HEADER의 USER_ID가 없습니다"));
+            } else if (headers.put(userId, h) != null) {
+                throw new IllegalArgumentException("HEADER의 USER_ID 중복: " + userId);
             }
         }
+
         List<OrderLine> lines = new ArrayList<>();
-        List<String> orphans = new ArrayList<>();
-        for (Element item : children(root, "ITEM")) {
-            String userId = text(item, "USER_ID");
-            String itemId = text(item, "ITEM_ID");
-            Element h = headers.get(userId);
-            if (h == null) {
-                orphans.add(userId + "/" + itemId);
-                continue;
+        Set<String> used = new HashSet<>();
+        for (Element item : items) {
+            String userId = raw(item, "USER_ID");
+            used.add(userId);
+            try {
+                String itemId = text(item, "ITEM_ID");
+                Element h = headers.get(text(item, "USER_ID"));
+                if (h == null) {
+                    throw new IllegalArgumentException("USER_ID가 일치하는 HEADER가 없습니다");
+                }
+                lines.add(new OrderLine(userId, itemId, text(h, "NAME"), text(h, "ADDRESS"),
+                        text(item, "ITEM_NAME"), text(item, "PRICE")));
+            } catch (IllegalArgumentException e) {
+                rejected.add(new Rejection(orUnknown(userId) + "/" + orUnknown(raw(item, "ITEM_ID")),
+                        e.getMessage()));
             }
-            lines.add(new OrderLine(userId, itemId, text(h, "NAME"), text(h, "ADDRESS"),
-                    text(item, "ITEM_NAME"), text(item, "PRICE")));
         }
-        Set<String> used = lines.stream().map(OrderLine::userId).collect(Collectors.toSet());
-        List<String> empty = headers.keySet().stream().filter(id -> !used.contains(id)).toList();
-        return new Result(lines, orphans, empty);
+        for (String userId : headers.keySet()) {
+            if (!used.contains(userId)) {
+                rejected.add(new Rejection(userId, "USER_ID가 일치하는 ITEM이 없습니다"));
+            }
+        }
+        return new Result(lines, rejected);
     }
 
     private Element read(String xml) {
@@ -68,12 +89,25 @@ public class OrderXmlParser {
         return list;
     }
 
-    private static String text(Element e, String tag) {
+    private static String raw(Element e, String tag) {
         NodeList n = e.getElementsByTagName(tag);
-        String v = n.getLength() == 0 ? "" : n.item(0).getTextContent().strip();
-        if (v.isEmpty() || v.getBytes(StandardCharsets.UTF_8).length > 100) {
-            throw new IllegalArgumentException(tag + " 값이 없거나 100바이트를 초과합니다");
+        return n.getLength() == 0 ? "" : n.item(0).getTextContent().strip();
+    }
+
+    private static String text(Element e, String tag) {
+        String v = raw(e, tag);
+        if (v.isEmpty()) {
+            throw new IllegalArgumentException(e.getTagName() + "의 " + tag + " 값이 없습니다");
+        }
+        int bytes = v.getBytes(StandardCharsets.UTF_8).length;
+        if (bytes > 100) {
+            throw new IllegalArgumentException(
+                    e.getTagName() + "의 " + tag + "가 100바이트를 초과합니다 (" + bytes + "바이트)");
         }
         return v;
+    }
+
+    private static String orUnknown(String v) {
+        return v.isEmpty() ? "?" : v;
     }
 }
