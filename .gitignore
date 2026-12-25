@@ -1,0 +1,9 @@
+.gradle/
+build/
+.idea/
+*.iml
+secrets/
+.env
+logs/
+
+CLAUDE.md
