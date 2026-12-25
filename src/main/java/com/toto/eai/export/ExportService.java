@@ -47,7 +47,7 @@ public class ExportService {
         byte[] content;
         try {
             if (!applicantName.matches("[가-힣]+")) {
-                throw new IllegalStateException("지원자 한글 이름(APPLICANT_NAME)이 설정되지 않았습니다");
+                throw new IllegalStateException("APPLICANT_NAME이 설정되지 않았습니다");
             }
             Set<String> sent = all ? Set.of() : history.findSucceededOrderIds(Stage.UPLOAD);
             rows = orders.findExportable().stream().filter(r -> !sent.contains(r.orderId())).toList();

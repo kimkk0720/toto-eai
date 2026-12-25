@@ -18,7 +18,7 @@ JDK 17, Gradle 8.14 이상. 최초 1회 `gradle wrapper`를 실행합니다.
 
 실제 Oracle은 프로필을 명시해야 연결됩니다.
 
-    ./gradlew bootRun --args='--spring.profiles.active=oracle'
+    ./gradlew bootRun --args='--spring.profiles.active=prod'
 
 ## IF-01 주문 수신
 `POST /api/orders` (`?dryRun=true`면 검증까지만). charset이 없으면 EUC-KR(MS949)로 읽습니다.

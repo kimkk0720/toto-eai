@@ -11,7 +11,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /** 실제 DB에 테스트 데이터를 남기지 않기 위한 로컬 ORDER_TB와 SHIPMENT_TB. data/local 폴더를 지우면 이력과 함께 초기화된다 */
 @Configuration
-@Profile("!oracle")
+@Profile("!prod")
 public class LocalDbConfig {
     @Bean
     @Primary

@@ -13,7 +13,7 @@ import tools.jackson.databind.ObjectMapper;
 public class FtpConfig {
     /** 과제에서 받은 실제 FTP */
     @Bean
-    @Profile("oracle")
+    @Profile("prod")
     FtpSettings ftpSettings() {
         JsonNode conn = new ObjectMapper().readTree(new File("secrets/connections.json")).path("FTP_CONN");
         return new FtpSettings(conn.path("URL").asString().replaceFirst("^ftp://", ""),
@@ -24,7 +24,7 @@ public class FtpConfig {
 
     /** ./gradlew ftpServer 로 띄우는 로컬 서버 */
     @Bean
-    @Profile("!oracle")
+    @Profile("!prod")
     FtpSettings localFtpSettings(@Value("${app.local-ftp.host}") String host,
                                  @Value("${app.local-ftp.port}") int port) {
         return new FtpSettings(host, port, "test", "test", "");

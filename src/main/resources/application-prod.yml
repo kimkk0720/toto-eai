@@ -1,0 +1,3 @@
+app:
+  history:
+    url: jdbc:h2:file:./data/history-prod;AUTO_SERVER=TRUE;DB_CLOSE_DELAY=-1;WRITE_DELAY=0

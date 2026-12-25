@@ -11,9 +11,9 @@ import org.springframework.context.annotation.Profile;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-/** 과제에서 받은 실제 ORDER_TB와 SHIPMENT_TB. oracle 프로필에서만 연결한다 */
+/** 과제에서 받은 실제 ORDER_TB와 SHIPMENT_TB. prod 프로필에서만 연결한다 */
 @Configuration
-@Profile("oracle")
+@Profile("prod")
 public class OracleDbConfig {
     private final JsonNode root = new ObjectMapper().readTree(new File("secrets/connections.json"));
 

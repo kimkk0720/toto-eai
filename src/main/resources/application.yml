@@ -2,7 +2,7 @@ spring:
   application:
     name: toto-eai
   profiles:
-    default: local   # 실제 DB는 --spring.profiles.active=oracle 을 명시해야만 연결된다
+    default: local   # 실제 DB는 --spring.profiles.active=prod 를 명시해야만 연결된다
 server:
   port: 8080
 app:
