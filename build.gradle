@@ -10,9 +10,11 @@ repositories { mavenCentral() }
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-jdbc'
+    implementation 'commons-net:commons-net:3.13.0'
     runtimeOnly 'com.oracle.database.jdbc:ojdbc11'
     runtimeOnly 'com.h2database:h2'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.apache.ftpserver:ftpserver-core:1.2.1'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
@@ -22,4 +24,10 @@ tasks.named('test') { useJUnitPlatform() }
 tasks.register('bootstrap', JavaExec) {
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'com.toto.eai.tools.BootstrapClient'
+}
+
+// 로컬 확인용 FTP 서버 (localhost:2121, 저장 위치 data/ftp)
+tasks.register('ftpServer', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.toto.eai.export.LocalFtpServer'
 }

@@ -2,7 +2,9 @@ package com.toto.eai.history;
 
 import java.sql.Timestamp;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -60,6 +62,13 @@ public class HistoryRepository {
                             SELECT 1 FROM process_history o WHERE o.order_id = ?
                                AND o.trace_id = h.trace_id AND o.source_key = h.source_key)))
                 ORDER BY id""", MAPPER, orderId, orderId, orderId);
+    }
+
+    /** 해당 단계를 한 번이라도 성공한 주문 */
+    public Set<String> findSucceededOrderIds(Stage stage) {
+        return new HashSet<>(jdbc.queryForList("SELECT DISTINCT order_id FROM process_history "
+                + "WHERE order_id IS NOT NULL AND stage = ? AND result = ?",
+                String.class, stage.name(), HistoryResult.SUCCESS.name()));
     }
 
     public int countFailures(String orderId, Stage stage) {

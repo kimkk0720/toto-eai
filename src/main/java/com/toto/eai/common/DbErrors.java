@@ -21,4 +21,9 @@ public final class DbErrors {
         }
         return String.valueOf(e.getMessage()).lines().findFirst().orElse(e.getClass().getSimpleName());
     }
+
+    /** 접속 오류 원문에는 서버 주소가 들어갈 수 있어 이력에는 남기지 않는다 */
+    public static String describe(RuntimeException e) {
+        return isConnectionProblem(e) ? "DB 접속 실패 (서버 로그 확인)" : rootMessage(e);
+    }
 }

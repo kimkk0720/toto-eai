@@ -17,3 +17,8 @@ app:
     interval: PT5M        # 이전 실행이 끝난 뒤부터 잰다
     initial-delay: PT10S
     max-retries: 5
+  export:
+    applicant-name: 테스트지원자   # 파일명에 들어간다
+  local-ftp:
+    host: localhost
+    port: 2121

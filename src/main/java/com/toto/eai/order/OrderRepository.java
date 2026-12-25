@@ -48,6 +48,13 @@ public class OrderRepository {
                         rs.getString(4)), key);
     }
 
+    public List<OrderRow> findAll() {
+        return jdbc.query("SELECT ORDER_ID, USER_ID, NAME, ADDRESS, ITEM_ID, ITEM_NAME, PRICE "
+                + "FROM ORDER_TB WHERE APPLICANT_KEY = ? ORDER BY ORDER_ID",
+                (rs, n) -> new OrderRow(rs.getString(1), rs.getString(2), rs.getString(3),
+                        rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7)), key);
+    }
+
     /** 대기(N) 상태일 때만 바꾼다. 바뀐 행이 없으면 false */
     public boolean changeStatus(String orderId, String status) {
         return jdbc.update("UPDATE ORDER_TB SET STATUS = ? "

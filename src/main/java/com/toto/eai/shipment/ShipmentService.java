@@ -48,7 +48,7 @@ public class ShipmentService {
             pending = orders.findPending();
         } catch (RuntimeException e) {
             log.error("[{}] 대기 주문 조회 실패", traceId, e);
-            record(traceId, null, Stage.SHIP, HistoryResult.FAIL, "대기 주문 조회 실패: " + describe(e));
+            record(traceId, null, Stage.SHIP, HistoryResult.FAIL, "대기 주문 조회 실패: " + DbErrors.describe(e));
             return new Summary(traceId, 0, 0, 0, true);
         }
         int sent = 0;
@@ -90,7 +90,7 @@ public class ShipmentService {
                 throw e;
             }
             if (e instanceof DataIntegrityViolationException && !(e instanceof DuplicateKeyException)) {
-                return giveUp(traceId, order, "운송 DB가 데이터를 거부: " + describe(e));
+                return giveUp(traceId, order, "운송 DB가 데이터를 거부: " + DbErrors.describe(e));
             }
             return retryLater(traceId, order, e);
         }
@@ -127,10 +127,10 @@ public class ShipmentService {
         log.warn("[{}] {} 전송 실패", traceId, order.orderId(), e);
         int failures = history.countFailures(order.orderId(), Stage.SHIP) + 1;
         if (failures > maxRetries) {
-            return giveUp(traceId, order, "재시도 " + maxRetries + "회 초과: " + describe(e));
+            return giveUp(traceId, order, "재시도 " + maxRetries + "회 초과: " + DbErrors.describe(e));
         }
         record(traceId, order, Stage.SHIP, HistoryResult.FAIL,
-                describe(e) + " (실패 " + failures + "회, 다음 주기에 재시도)");
+                DbErrors.describe(e) + " (실패 " + failures + "회, 다음 주기에 재시도)");
         return false;
     }
 
@@ -152,7 +152,7 @@ public class ShipmentService {
         } catch (RuntimeException e) {
             log.warn("[{}] {} 상태 변경 실패", traceId, order.orderId(), e);
             record(traceId, order, Stage.STATUS_UPDATE, HistoryResult.FAIL,
-                    "STATUS " + status + " 변경 실패, 다음 주기에 다시 처리: " + describe(e));
+                    "STATUS " + status + " 변경 실패, 다음 주기에 다시 처리: " + DbErrors.describe(e));
             if (DbErrors.isConnectionProblem(e)) {
                 throw e;
             }
@@ -164,10 +164,5 @@ public class ShipmentService {
                         String message) {
         history.record(List.of(HistoryEntry.of(traceId, order == null ? null : order.orderId(),
                 order == null ? null : order.sourceKey(), stage, result, message)));
-    }
-
-    /** 접속 오류 원문에는 서버 주소가 들어갈 수 있어 이력에는 남기지 않는다 */
-    private static String describe(RuntimeException e) {
-        return DbErrors.isConnectionProblem(e) ? "DB 접속 실패 (서버 로그 확인)" : DbErrors.rootMessage(e);
     }
 }
